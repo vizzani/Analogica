@@ -51,6 +51,8 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .side{position:absolute;right:8px;bottom:14%;display:flex;flex-direction:column;gap:8px}
 .q{min-width:64px;height:44px;padding:0 10px;border-radius:22px;border:1px solid rgba(255,255,255,.28);background:rgba(0,0,0,.5);color:#fff;font-weight:600;font-size:15px;backdrop-filter:blur(6px)}
 .q.on{background:var(--ink);color:#000}
+.side.min .q:not(#qTog){display:none}
+#qTog{font-size:20px}
 .toast{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);width:86%;text-align:center;opacity:0;transition:opacity .3s;pointer-events:none;text-shadow:0 1px 10px #000,0 0 2px #000}
 .toast.show{opacity:1}
 .toast small{display:block;font-size:14px;letter-spacing:.08em;color:#ddd}
@@ -74,6 +76,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
     <div class="evi" id="evi">EV 0.0</div>
     <div class="flash" id="flash"></div>
     <div class="side" id="side">
+      <button class="q" id="qTog" aria-label="Mostra o nascondi comandi">»</button>
       <button class="q" id="qEv">EV 0.0</button>
       <button class="q" id="qDate">Data</button>
       <button class="q" id="qGrain">Grana</button>
@@ -436,6 +439,13 @@ $('#newRoll').onclick=()=>{S.shot=0;ui();closeSheet();sound()};
 if(!gl)$('#hint').textContent='WebGL non disponibile su questo browser.';
 strip();ui();dbLoad();startCam();requestAnimationFrame(loop);
 setTimeout(toast,400);
+/* menu laterale collassabile */
+const sideUi=()=>{$('#side').classList.toggle('min',!!S.min);$('#qTog').textContent=S.min?'«':'»'};
+$('#qTog').onclick=()=>{S.min=!S.min;sideUi();save()};sideUi();
+/* schermo sempre acceso mentre l'app è aperta */
+let wl=null;
+async function awake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible'&&!wl){wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>{wl=null})}}catch(e){}}
+document.addEventListener('visibilitychange',awake);addEventListener('pointerdown',awake);awake();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 if(document.fonts)document.fonts.ready.then(()=>dirty=true);
 }
