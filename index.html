@@ -82,6 +82,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
       <button class="q" id="qGrain">Grana</button>
       <button class="q" id="qLeak">Luce</button>
       <button class="q" id="qFmt">3:4</button>
+      <button class="q" id="qFrm">Cornice</button>
     </div>
   </div>
 </main>
@@ -138,7 +139,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .sheet.open{transform:none}
 .sheet h2{margin:0 0 12px;font-size:24px;font-weight:600}
 .sheet p{margin:12px 0 0;color:var(--mute);font-size:15px;line-height:1.35}
-.row{display:flex;gap:8px;margin-top:10px}
+.row{display:flex;gap:8px;margin-top:8px}
+.row .btn{font-size:15px;padding:0 6px}
+.sheet{max-height:90dvh;overflow:auto}
+.lbl{margin-top:14px;color:var(--mute);font-size:14px}
+.thumb{position:relative}
+.thumb[data-p]:not([data-p="0"])::after{content:attr(data-p);position:absolute;top:-8px;right:-8px;min-width:24px;height:24px;padding:0 5px;border-radius:12px;background:var(--acc);color:#fff;font-size:14px;font-weight:600;line-height:24px;text-align:center}
 </style>
 <div class="ov" id="gal">
   <div class="gs" id="gs"></div>
@@ -148,7 +154,14 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet">
   <h2>Rullino</h2>
+  <div class="lbl">Pose</div>
   <div class="row"><button class="btn" data-roll="24">24 pose</button><button class="btn" data-roll="36">36 pose</button></div>
+  <div class="lbl">Sviluppo</div>
+  <div class="row"><button class="btn" data-dev="0">Subito</button><button class="btn" data-dev="1">A fine rullino</button><button class="btn" data-dev="2">Dopo 1 ora</button></div>
+  <div class="lbl">Cornice</div>
+  <div class="row"><button class="btn" data-frm="0">Nessuna</button><button class="btn" data-frm="1">Negativo</button><button class="btn" data-frm="2">Stampa</button></div>
+  <div class="lbl">Salvataggio nel telefono (cartella Download)</div>
+  <div class="row"><button class="btn" id="autoBtn">Automatico</button><button class="btn" id="saveAll">Salva quelle mancanti</button></div>
   <div class="row"><button class="btn pri" id="newRoll">Carica nuovo rullino</button></div>
   <p id="camInfo"></p>
   <p>Le pellicole sono emulazioni ispirate al loro carattere (colore, contrasto, grana), non profili ufficiali dei produttori. Il B&amp;N "Mono P20" riproduce il look del monocromo Leica dei Huawei P20: qui è un'elaborazione, il telefono non ha un sensore B&amp;N dedicato.</p>
@@ -163,27 +176,28 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 const $=s=>document.querySelector(s);
 const I3=[[1,0,0],[0,1,0],[0,0,1]];
 const COLS=[
- {n:'Kodachrome 64',b:'Kodak',iso:'ISO 64',c:'#f2b705',note:'Rossi densi, neri profondi, luce calda',m:[[1.10,-.05,-.05],[-.03,1.05,-.02],[-.02,-.08,1.10]],sat:1.22,con:1.28,fade:0,lift:[0,0,.015],gain:[1.05,1,.92],gr:.22,gs:1.4,hal:.1,vig:.35,ev:-.1,cla:.15},
- {n:'Portra 400',b:'Kodak',iso:'ISO 400',c:'#e39a3b',note:'Pelle morbida, contrasto basso, toni caldi',m:[[1.03,0,-.03],[0,1,0],[0,.02,.98]],sat:.9,con:.9,fade:.035,lift:[.01,.018,.022],gain:[1.04,1,.95],gr:.32,gs:1.6,hal:.15,vig:.25,ev:.15,cla:0},
- {n:'Gold 200',b:'Kodak',iso:'ISO 200',c:'#f5c400',note:'Gialli estivi, ricordi di vacanza',m:I3,sat:1.1,con:1.05,fade:.02,lift:[.015,.01,0],gain:[1.07,1.02,.86],gr:.38,gs:1.7,hal:.15,vig:.35,ev:.1,cla:0},
- {n:'CineStill 800T',b:'CineStill',iso:'ISO 800T',c:'#c8231f',t:'#fff',note:'Tungsteno freddo, alone rosso sulle luci',m:[[.95,.03,.02],[0,1,0],[.02,.02,1.08]],sat:1,con:1.08,fade:.03,lift:[0,.015,.035],gain:[.95,1,1.08],gr:.42,gs:1.8,hal:.9,vig:.3,ev:0,cla:0},
- {n:'Velvia 50',b:'Fujifilm',iso:'ISO 50',c:'#1d6e3b',t:'#fff',note:'Diapositiva: saturazione estrema, verdi e cieli',m:[[1.12,-.08,-.04],[-.06,1.12,-.06],[-.02,-.06,1.08]],sat:1.45,con:1.32,fade:0,lift:[.012,0,.014],gain:[1.02,1,.97],gr:.15,gs:1.2,hal:.05,vig:.4,ev:-.2,cla:.2},
- {n:'Provia 100F',b:'Fujifilm',iso:'ISO 100',c:'#2a6db5',t:'#fff',note:'Diapositiva neutra e pulita',m:I3,sat:1.12,con:1.15,fade:0,lift:[0,0,.008],gain:[1,1,1],gr:.16,gs:1.2,hal:.05,vig:.25,ev:0,cla:.1},
- {n:'Superia 400',b:'Fujifilm',iso:'ISO 400',c:'#3aa35b',note:'Ombre verdastre, colori di tutti i giorni',m:[[.98,.02,0],[0,1.03,-.03],[0,.04,.96]],sat:1.05,con:1.08,fade:.025,lift:[0,.025,.015],gain:[1,1.02,.98],gr:.4,gs:1.7,hal:.15,vig:.3,ev:.05,cla:0},
- {n:'Pro 400H',b:'Fujifilm',iso:'ISO 400',c:'#72c4c6',note:'Pastello, aria, sovraesposta',m:I3,sat:.82,con:.85,fade:.06,lift:[0,.02,.025],gain:[.98,1.02,1],gr:.3,gs:1.5,hal:.1,vig:.15,ev:.35,cla:0}];
+ {n:'Kodachrome 64',hs:[1.25,1,1.12],toe:.025,cl2:.08,b:'Kodak',iso:'ISO 64',c:'#f2b705',note:'Rossi densi, neri profondi, luce calda',m:[[1.10,-.05,-.05],[-.03,1.05,-.02],[-.02,-.08,1.10]],sat:1.22,con:1.28,fade:0,lift:[0,0,.015],gain:[1.05,1,.92],gr:.22,gs:1.4,hal:.1,vig:.35,ev:-.1,cla:.15},
+ {n:'Portra 400',hs:[.92,.92,.95],b:'Kodak',iso:'ISO 400',c:'#e39a3b',note:'Pelle morbida, contrasto basso, toni caldi',m:[[1.03,0,-.03],[0,1,0],[0,.02,.98]],sat:.9,con:.9,fade:.035,lift:[.01,.018,.022],gain:[1.04,1,.95],gr:.32,gs:1.6,hal:.15,vig:.25,ev:.15,cla:0},
+ {n:'Gold 200',hs:[1.1,1.02,.85],b:'Kodak',iso:'ISO 200',c:'#f5c400',note:'Gialli estivi, ricordi di vacanza',m:I3,sat:1.1,con:1.05,fade:.02,lift:[.015,.01,0],gain:[1.07,1.02,.86],gr:.38,gs:1.7,hal:.15,vig:.35,ev:.1,cla:0},
+ {n:'CineStill 800T',hs:[1.12,.95,1.1],toe:.01,b:'CineStill',iso:'ISO 800T',c:'#c8231f',t:'#fff',note:'Tungsteno freddo, alone rosso sulle luci',m:[[.95,.03,.02],[0,1,0],[.02,.02,1.08]],sat:1,con:1.08,fade:.03,lift:[0,.015,.035],gain:[.95,1,1.08],gr:.42,gs:1.8,hal:.9,vig:.3,ev:0,cla:0},
+ {n:'Velvia 50',hs:[1.15,1.3,1.2],toe:.03,cl2:.1,b:'Fujifilm',iso:'ISO 50',c:'#1d6e3b',t:'#fff',note:'Diapositiva: saturazione estrema, verdi e cieli',m:[[1.12,-.08,-.04],[-.06,1.12,-.06],[-.02,-.06,1.08]],sat:1.45,con:1.32,fade:0,lift:[.012,0,.014],gain:[1.02,1,.97],gr:.15,gs:1.2,hal:.05,vig:.4,ev:-.2,cla:.2},
+ {n:'Provia 100F',hs:[1.05,1.05,1.06],toe:.01,b:'Fujifilm',iso:'ISO 100',c:'#2a6db5',t:'#fff',note:'Diapositiva neutra e pulita',m:I3,sat:1.12,con:1.15,fade:0,lift:[0,0,.008],gain:[1,1,1],gr:.16,gs:1.2,hal:.05,vig:.25,ev:0,cla:.1},
+ {n:'Superia 400',hs:[1,1.1,.95],b:'Fujifilm',iso:'ISO 400',c:'#3aa35b',note:'Ombre verdastre, colori di tutti i giorni',m:[[.98,.02,0],[0,1.03,-.03],[0,.04,.96]],sat:1.05,con:1.08,fade:.025,lift:[0,.025,.015],gain:[1,1.02,.98],gr:.4,gs:1.7,hal:.15,vig:.3,ev:.05,cla:0},
+ {n:'Pro 400H',hs:[.9,1.05,1.05],b:'Fujifilm',iso:'ISO 400',c:'#72c4c6',note:'Pastello, aria, sovraesposta',m:I3,sat:.82,con:.85,fade:.06,lift:[0,.02,.025],gain:[.98,1.02,1],gr:.3,gs:1.5,hal:.1,vig:.15,ev:.35,cla:0}];
 const BWS=[
- {n:'Mono P20',b:'Stile Leica · Huawei P20',iso:'MONO',c:'#e2231a',t:'#fff',note:'Micro-contrasto alto, neri pieni, grana quasi nulla',w:[.30,.59,.11],con:1.22,fade:0,gr:.07,gs:1,hal:0,vig:.2,ev:0,cla:.45},
- {n:'Tri-X 400',b:'Kodak',iso:'ISO 400',c:'#f4c400',note:'Reportage: grana viva e contrasto deciso',w:[.27,.62,.11],con:1.35,fade:.02,gr:.55,gs:1.9,hal:0,vig:.35,ev:0,cla:.2},
- {n:'HP5 Plus',b:'Ilford',iso:'ISO 400',c:'#e6e6e6',note:'Morbida, ampia latitudine, grana media',w:[.28,.6,.12],con:1.05,fade:.04,gr:.42,gs:1.7,hal:0,vig:.25,ev:.1,cla:.05},
- {n:'Acros 100',b:'Fujifilm',iso:'ISO 100',c:'#2d6b3a',t:'#fff',note:'Grana finissima, grigi setosi',w:[.25,.62,.13],con:1.15,fade:0,gr:.14,gs:1.1,hal:0,vig:.2,ev:0,cla:.15}];
+ {n:'Mono P20',toe:.035,cl2:.25,b:'Stile Leica · Huawei P20',iso:'MONO',c:'#e2231a',t:'#fff',note:'Micro-contrasto alto, neri pieni, grana quasi nulla',w:[.30,.59,.11],con:1.22,fade:0,gr:.07,gs:1,hal:0,vig:.2,ev:0,cla:.45},
+ {n:'Tri-X 400',toe:.02,cl2:.1,b:'Kodak',iso:'ISO 400',c:'#f4c400',note:'Reportage: grana viva e contrasto deciso',w:[.27,.62,.11],con:1.35,fade:.02,gr:.55,gs:1.9,hal:0,vig:.35,ev:0,cla:.2},
+ {n:'HP5 Plus',cl2:.03,b:'Ilford',iso:'ISO 400',c:'#e6e6e6',note:'Morbida, ampia latitudine, grana media',w:[.28,.6,.12],con:1.05,fade:.04,gr:.42,gs:1.7,hal:0,vig:.25,ev:.1,cla:.05},
+ {n:'Acros 100',toe:.012,cl2:.06,b:'Fujifilm',iso:'ISO 100',c:'#2d6b3a',t:'#fff',note:'Grana finissima, grigi setosi',w:[.25,.62,.13],con:1.15,fade:0,gr:.14,gs:1.1,hal:0,vig:.2,ev:0,cla:.15}];
 const FLT=[{n:'Nessuno',m:[1,1,1],c:'#777'},{n:'Giallo',m:[1.1,1.05,.45],c:'#f5c518'},{n:'Arancio',m:[1.35,.9,.2],c:'#f08a24'},{n:'Rosso',m:[1.7,.55,.08],c:'#d6312b'},{n:'Verde',m:[.7,1.35,.55],c:'#3fa34d'}];
 const TONES=[{n:'Neutro',v:[1,1,1]},{n:'Caldo',v:[1.05,1,.9]},{n:'Selenio',v:[.95,.98,1.05]}];
 const FMTS=[{n:'3:4',a:3/4},{n:'2:3',a:2/3},{n:'1:1',a:1}];
 const GR=[0,1,1.7],GRN=['Grana 0','Grana','Grana +'];
 
-const S={mode:'c',ci:0,bi:0,flt:0,tone:0,ev:0,grain:1,date:true,leak:false,fmt:0,roll:36,shot:0,facing:'environment'};
+const S={mode:'c',ci:0,bi:0,flt:0,tone:0,ev:0,grain:1,date:true,leak:false,fmt:0,roll:36,shot:0,facing:'environment',dev:0,frame:0,auto:true,rollId:0};
 const KEY='analogica.v1';
 try{Object.assign(S,JSON.parse(localStorage.getItem(KEY)||'{}'))}catch(e){}
+if(!S.rollId)S.rollId=Date.now();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 let live=false,src=null,dirty=true,shots=[],busy=false;
 
@@ -191,21 +205,26 @@ let live=false,src=null,dirty=true,shots=[],busy=false;
 const cv=$('#gl'),gl=cv.getContext('webgl',{preserveDrawingBuffer:true,antialias:false});
 const VS='attribute vec2 p;varying vec2 v;void main(){v=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
 const FS=`precision highp float;varying vec2 v;uniform sampler2D t;uniform vec4 cr;uniform float fl;uniform vec2 res;
-uniform vec3 m0,m1,m2,lift,gain,w,tone;uniform float ev,con,sat,fade,gr,gs,hal,vig,bw,cla,seed;
+uniform vec3 m0,m1,m2,lift,gain,w,tone,hs;uniform float ev,con,sat,fade,gr,gs,hal,vig,bw,cla,seed,toe,cl2;
 vec2 S(vec2 p){p=clamp(p,0.,1.);if(fl>.5)p.x=1.-p.x;return cr.xy+p*cr.zw;}
 vec3 L(vec2 p){vec3 c=texture2D(t,S(p)).rgb;return c*c;}
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}
-void main(){vec3 c=L(v);vec2 a=vec2(1.,res.x/res.y);vec3 b=vec3(0.);float hb=0.;
-for(int i=0;i<8;i++){float an=float(i)*.7854;vec2 d=vec2(cos(an),sin(an));b+=L(v+d*a*.0035);vec3 q=L(v+d*a*.018);hb+=max(dot(q,vec3(.3,.6,.1))-.55,0.);}
-b/=8.;hb/=8.;float k=exp2(ev);c*=k;b*=k;hb*=k;
-c+=(c-b)*cla;c=vec3(dot(m0,c),dot(m1,c),dot(m2,c));c+=vec3(1.,.32,.12)*hb*hal*2.5;
-c=sqrt(max(c,0.));if(bw>.5)c=vec3(dot(c,w));c=clamp(c,0.,1.);
+void main(){vec3 c=L(v);vec2 a=vec2(1.,res.x/res.y);vec3 b=vec3(0.),bb=vec3(0.);float hb=0.;
+for(int i=0;i<8;i++){float an=float(i)*.7854;vec2 d=vec2(cos(an),sin(an));b+=L(v+d*a*.0035);vec3 q=L(v+d*a*.018);bb+=q;hb+=max(dot(q,vec3(.3,.6,.1))-.55,0.);}
+b/=8.;bb/=8.;hb/=8.;float k=exp2(ev)*1.15;c*=k;b*=k;bb*=k;hb*=k;
+c+=(c-b)*cla+(c-bb)*cl2;c=max(c,0.);c=vec3(dot(m0,c),dot(m1,c),dot(m2,c));c+=vec3(1.,.32,.12)*hb*hal*2.5;
+c=max(c,0.);c=c*(1.+c/2.56)/(1.+c);
+c=sqrt(c);c=max(c-toe,0.)/(1.-toe);if(bw>.5)c=vec3(dot(c,w));c=clamp(c,0.,1.);
 c=.5+(c-.5)*con/(1.+abs(c-.5)*(con-1.)*1.2);c=clamp(c,0.,1.);
-float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);c+=lift*(1.-l)*(1.-l);c*=mix(vec3(1.),gain,l);c*=tone;
+float l=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(l),c,sat);
+float wr=clamp((c.r-max(c.g,c.b))*4.,0.,1.),wg=clamp((c.g-max(c.r,c.b))*4.,0.,1.),wb=clamp((c.b-max(c.r,c.g))*4.,0.,1.);
+c=l+(c-l)*(1.+wr*(hs.x-1.)+wg*(hs.y-1.)+wb*(hs.z-1.));c+=lift*(1.-l)*(1.-l);c*=mix(vec3(1.),gain,l);c*=tone;
 c=mix(vec3(fade),vec3(1.-fade*.3),c);
 vec2 fc=gl_FragCoord.xy/(gs*res.x/1000.);float g=(n(fc+seed*91.7)-.5)*.75+(n(fc*2.1+seed*13.3)-.5)*.5;
-c+=g*gr*.2*clamp(1.-pow(abs(l-.45)*1.9,2.),.2,1.);
+float amp=gr*.2*clamp(1.-pow(abs(l-.45)*1.9,2.),.2,1.)*mix(1.55,.8,l);
+vec3 cg=vec3(n(fc*1.3+seed*7.1),n(fc*1.3+seed*17.3),n(fc*1.3+seed*27.7))-.5;
+c+=g*amp+cg*amp*.4*(1.-bw);
 c*=1.-vig*.85*pow(length((v-.5)*1.414),2.5);gl_FragColor=vec4(clamp(c,0.,1.),1.);}`;
 const U={};
 if(gl){
@@ -215,7 +234,7 @@ if(gl){
   const pl=gl.getAttribLocation(pr,'p');gl.enableVertexAttribArray(pl);gl.vertexAttribPointer(pl,2,gl.FLOAT,false,0,0);
   gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
   [[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR]].forEach(([a,b])=>gl.texParameteri(gl.TEXTURE_2D,a,b));
-  'cr fl res m0 m1 m2 lift gain w tone ev con sat fade gr gs hal vig bw cla seed'.split(' ').forEach(x=>U[x]=gl.getUniformLocation(pr,x));
+  'cr fl res m0 m1 m2 lift gain w tone hs ev con sat fade gr gs hal vig bw cla seed toe cl2'.split(' ').forEach(x=>U[x]=gl.getUniformLocation(pr,x));
 }
 const vid=$('#vid');
 const sw=()=>src.kind==='video'?vid.videoWidth:src.w, shh=()=>src.kind==='video'?vid.videoHeight:src.h;
@@ -230,8 +249,8 @@ function draw(W,H,seed){
   const f=cur();gl.viewport(0,0,W,H);
   gl.uniform4fv(U.cr,crop(W/H));gl.uniform1f(U.fl,live&&S.facing==='user'?1:0);gl.uniform2f(U.res,W,H);
   ['m0','m1','m2'].forEach((k,i)=>gl.uniform3fv(U[k],f.m[i]));
-  gl.uniform3fv(U.lift,f.lift);gl.uniform3fv(U.gain,f.gain);gl.uniform3fv(U.w,f.w);gl.uniform3fv(U.tone,f.tone);
-  const v={ev:f.ev+S.ev,con:f.con,sat:f.sat,fade:f.fade,gr:f.gr*GR[S.grain],gs:f.gs,hal:f.hal,vig:f.vig,bw:f.bw,cla:f.cla,seed};
+  gl.uniform3fv(U.lift,f.lift);gl.uniform3fv(U.gain,f.gain);gl.uniform3fv(U.w,f.w);gl.uniform3fv(U.tone,f.tone);gl.uniform3fv(U.hs,f.hs||[1,1,1]);
+  const v={ev:f.ev+S.ev,con:f.con,sat:f.sat,fade:f.fade,gr:f.gr*GR[S.grain],gs:f.gs,hal:f.hal,vig:f.vig,bw:f.bw,cla:f.cla,seed,toe:f.toe||0,cl2:f.cl2||0};
   for(const k in v)gl.uniform1f(U[k],v[k]);
   gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 }
@@ -300,6 +319,10 @@ function ui(){
   $('#qGrain').textContent=GRN[S.grain];$('#qGrain').classList.toggle('on',S.grain===2);
   $('#qLeak').classList.toggle('on',S.leak);$('#leakO').style.display=S.leak?'block':'none';
   $('#qFmt').textContent=FMTS[S.fmt].n;
+  $('#qFrm').textContent=['Cornice','Negativo','Stampa'][S.frame];$('#qFrm').classList.toggle('on',S.frame>0);
+  document.querySelectorAll('[data-dev]').forEach(b=>b.classList.toggle('pri',+b.dataset.dev===S.dev));
+  document.querySelectorAll('[data-frm]').forEach(b=>b.classList.toggle('pri',+b.dataset.frm===S.frame));
+  $('#autoBtn').textContent='Automatico: '+(S.auto?'sì':'no');$('#autoBtn').classList.toggle('pri',S.auto);
   $('#shut').disabled=S.shot>=S.roll;
   $('#mC').classList.toggle('on',S.mode==='c');$('#mB').classList.toggle('on',S.mode==='bw');
   $('#app').classList.toggle('bw',S.mode==='bw');
@@ -333,6 +356,7 @@ $('#qEv').onclick=()=>{S.ev=0;ui();showEv()};
 $('#qDate').onclick=()=>{S.date=!S.date;ui()};
 $('#qGrain').onclick=()=>{S.grain=(S.grain+1)%3;ui()};
 $('#qLeak').onclick=()=>{S.leak=!S.leak;ui()};
+$('#qFrm').onclick=()=>{S.frame=(S.frame+1)%3;ui()};
 $('#qFmt').onclick=()=>{S.fmt=(S.fmt+1)%FMTS.length;ui();layout()};
 
 /* gestures: swipe = pellicola, trascina su/giù = esposizione, doppio tocco = EV 0 */
@@ -373,11 +397,53 @@ async function develop(){
   const oc=document.createElement('canvas');oc.width=W;oc.height=H;const x=oc.getContext('2d');x.drawImage(cv,0,0);
   if(S.leak)leak(x,W,H);if(S.date)stamp(x,W,H);
   busy=false;layout();
-  const blob=await new Promise(r=>oc.toBlob(r,'image/jpeg',.92));if(!blob)return;
-  const name=S.mode==='bw'&&S.flt?`${f.n} ${FLT[S.flt].n.toLowerCase()}`:f.n;
-  const s={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),blob,film:name,ts:Date.now(),url:URL.createObjectURL(blob)};
-  shots.push(s);dbPut(s);S.shot++;ui();thumb();
+  const name=S.mode==='bw'&&S.flt?`${f.n} ${FLT[S.flt].n.toLowerCase()}`:f.n,n=S.shot+1;
+  const out=framed(oc,name,n);
+  const blob=await new Promise(r=>out.toBlob(r,'image/jpeg',.92));if(!blob)return;
+  const ready=S.dev===0?0:S.dev===2?Date.now()+3600e3:Infinity;
+  const s={id:Date.now()+'-'+Math.random().toString(36).slice(2,6),blob,film:name,ts:Date.now(),roll:S.rollId,n,ready,saved:false,url:URL.createObjectURL(blob)};
+  shots.push(s);dbPut(s);S.shot++;
+  if(S.dev===1&&S.shot>=S.roll)finishRoll();
+  else if(!ready&&S.auto)saveList([s]);
+  ui();thumb();
 }
+function rr(x,a,b,w,h,rad){x.beginPath();if(x.roundRect)x.roundRect(a,b,w,h,rad);else x.rect(a,b,w,h);x.fill()}
+function framed(oc,name,n){
+  const W=oc.width,H=oc.height;let c,x;
+  if(S.frame===1){
+    const sd=Math.round(W*.13),tb=Math.round(W*.05);c=document.createElement('canvas');c.width=W+sd*2;c.height=H+tb*2;x=c.getContext('2d');
+    x.fillStyle='#120e0b';x.fillRect(0,0,c.width,c.height);
+    const hw=sd*.36,hh=sd*.25,gap=hh*2.1;x.fillStyle='#d8d0bf';
+    for(let y=tb*.4;y<c.height-hh;y+=gap){rr(x,sd*.14,y,hw,hh,hh*.25);rr(x,c.width-sd*.14-hw,y,hw,hh,hh*.25)}
+    x.drawImage(oc,sd,tb);
+    x.fillStyle='#f0a032';x.font=`${Math.round(sd*.19)}px 'Share Tech Mono',monospace`;x.textAlign='center';x.textBaseline='middle';
+    x.save();x.translate(sd*.76,c.height/2);x.rotate(-Math.PI/2);x.fillText(`${name.toUpperCase()}      ${n}   ▸${n}A`,0,0);x.restore();
+    x.save();x.translate(c.width-sd*.76,c.height/2);x.rotate(Math.PI/2);x.fillText(`${n}A      ANALOGICA      ${n}`,0,0);x.restore();
+    return c;
+  }
+  if(S.frame===2){
+    const b=Math.round(Math.min(W,H)*.05),bb=Math.round(b*2.8);c=document.createElement('canvas');c.width=W+b*2;c.height=H+b+bb;x=c.getContext('2d');
+    x.fillStyle='#f6f3ec';x.fillRect(0,0,c.width,c.height);x.drawImage(oc,b,b);
+    x.fillStyle='#8a857b';x.font=`${Math.round(b*.55)}px 'Barlow Condensed',sans-serif`;x.textBaseline='middle';
+    x.textAlign='left';x.fillText(name,b,H+b+bb/2);x.textAlign='right';x.fillText(new Date().toLocaleDateString('it-IT'),W+b,H+b+bb/2);
+    return c;
+  }
+  return oc;
+}
+const vis=()=>shots.filter(s=>!(s.ready>Date.now()));
+function note(a,b){const el=$('#toast');el.innerHTML=`<small>${a}</small><b>${b}</b>`;el.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('show'),1800)}
+function finishRoll(){
+  const now=Date.now(),L=shots.filter(s=>s.roll===S.rollId&&s.ready>now);
+  L.forEach(s=>{s.ready=now;dbPut(s)});
+  if(L.length){note('RULLINO SVILUPPATO',`${L.length} foto pronte`);if(S.auto)saveList(L)}
+  thumb();
+}
+function dlFile(s){
+  const fn=`Analogica ${s.n||''} ${s.film} ${new Date(s.ts).toISOString().slice(0,10)} ${s.id.slice(-4)}.jpg`;
+  if(dl)return dl.save({filename:fn,data:s.blob}).then(()=>true,()=>false);
+  try{const a=document.createElement('a');a.href=s.url;a.download=fn;document.body.appendChild(a);a.click();a.remove();return Promise.resolve(true)}catch(e){return Promise.resolve(false)}
+}
+function saveList(L){L.forEach((s,i)=>setTimeout(async()=>{if(await dlFile(s)){s.saved=true;dbPut(s)}},i*450))}
 async function shoot(){
   if(S.shot>=S.roll){openSheet();return}
   if(live){fx();await develop()}else $('#capIn').click();
@@ -400,28 +466,35 @@ addEventListener('keydown',e=>{if($('#gal').classList.contains('open')){if(e.key
 /* ---------- archivio locale ---------- */
 let db=null;
 function idb(){return new Promise(r=>{try{const q=indexedDB.open('analogica',1);q.onupgradeneeded=()=>q.result.createObjectStore('shots',{keyPath:'id'});q.onsuccess=()=>r(db=q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
-function dbPut(s){try{db&&db.transaction('shots','readwrite').objectStore('shots').put({id:s.id,blob:s.blob,film:s.film,ts:s.ts})}catch(e){}}
+function dbPut(s){try{db&&db.transaction('shots','readwrite').objectStore('shots').put({id:s.id,blob:s.blob,film:s.film,ts:s.ts,roll:s.roll,n:s.n,ready:s.ready,saved:s.saved})}catch(e){}}
 function dbDel(id){try{db&&db.transaction('shots','readwrite').objectStore('shots').delete(id)}catch(e){}}
 async function dbLoad(){await idb();if(!db)return;try{const q=db.transaction('shots').objectStore('shots').getAll();
   q.onsuccess=()=>{shots=q.result.sort((a,b)=>a.ts-b.ts).map(s=>({...s,url:URL.createObjectURL(s.blob)}));thumb()}}catch(e){}}
-function thumb(){const t=$('#thumb'),l=shots[shots.length-1];t.style.backgroundImage=l?`url("${l.url}")`:'none';t.textContent=l?'':'vuoto'}
+function thumb(){const t=$('#thumb'),v=vis(),l=v[v.length-1],p=shots.length-v.length;t.style.backgroundImage=l?`url("${l.url}")`:'none';t.textContent=l?'':p?'sviluppo':'vuoto';t.dataset.p=p}
+setInterval(thumb,30000);
 
 /* ---------- galleria ---------- */
 const gs=$('#gs');let dl=null;
 try{if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{})}catch(e){}
 const gi=()=>Math.round(gs.scrollLeft/Math.max(1,gs.clientWidth));
 const fmtD=ts=>new Date(ts).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+let GL=[];
 function renderGal(i){
-  gs.innerHTML=shots.map((s,k)=>`<figure><img src="${s.url}" alt="Foto ${k+1}"><figcaption>${k+1} · ${s.film} · ${fmtD(s.ts)}</figcaption></figure>`).join('')||'<figure><figcaption>Nessuna foto nel rullino.</figcaption></figure>';
+  GL=vis();
+  gs.innerHTML=GL.map((s,k)=>`<figure><img src="${s.url}" alt="Foto ${k+1}"><figcaption>${k+1} · ${s.film} · ${fmtD(s.ts)}</figcaption></figure>`).join('')||'<figure><figcaption>Nessuna foto nel rullino.</figcaption></figure>';
   requestAnimationFrame(()=>gs.scrollTo({left:i*gs.clientWidth}));
 }
-function openGal(){$('#gmsg').textContent='';renderGal(Math.max(0,shots.length-1));$('#gal').classList.add('open')}
+function openGal(){
+  const P=shots.filter(s=>s.ready>Date.now()),m=$('#gmsg');
+  if(!P.length)m.textContent='';
+  else{const t=Math.min(...P.map(s=>s.ready));m.textContent=`${P.length} foto in sviluppo · `+(t===Infinity?'pronte a fine rullino':'pronte alle '+new Date(t).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'}))}
+  renderGal(Math.max(0,vis().length-1));$('#gal').classList.add('open')}
 function closeGal(){$('#gal').classList.remove('open')}
-function gGo(d){const i=Math.max(0,Math.min(shots.length-1,gi()+d));gs.children[i]&&gs.children[i].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
+function gGo(d){const i=Math.max(0,Math.min(GL.length-1,gi()+d));gs.children[i]&&gs.children[i].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'})}
 $('#thumb').onclick=openGal;$('#gClose').onclick=closeGal;$('#gPrev').onclick=()=>gGo(-1);$('#gNext').onclick=()=>gGo(1);
-$('#gDel').onclick=()=>{const i=gi(),s=shots[i];if(!s)return;shots.splice(i,1);dbDel(s.id);URL.revokeObjectURL(s.url);thumb();renderGal(Math.min(i,shots.length-1))};
+$('#gDel').onclick=()=>{const i=gi(),s=GL[i];if(!s)return;shots.splice(shots.indexOf(s),1);dbDel(s.id);URL.revokeObjectURL(s.url);thumb();renderGal(Math.max(0,Math.min(i,GL.length-2)))};
 $('#gSave').onclick=async()=>{
-  const s=shots[gi()],m=$('#gmsg');if(!s)return;
+  const s=GL[gi()],m=$('#gmsg');if(!s)return;s.saved=true;dbPut(s);
   const fn=`Analogica ${s.film} ${new Date(s.ts).toISOString().slice(0,10)} ${s.id.slice(-4)}.jpg`;
   if(dl){try{await dl.save({filename:fn,data:s.blob});m.textContent='Salvata.'}
     catch(e){m.textContent=e&&e.code==='host_unavailable'?'Questa app non salva file: apri la pagina nel browser, oppure tieni premuta la foto.':e&&e.code==='declined'?'Salvataggio annullato.':'Salvataggio non riuscito: tieni premuta la foto per salvarla.'}}
@@ -433,7 +506,11 @@ const openSheet=()=>{$('#sheet').classList.add('open');$('#scrim').style.display
 const closeSheet=()=>{$('#sheet').classList.remove('open');$('#scrim').style.display='none'};
 $('#rollBtn').onclick=openSheet;$('#scrim').onclick=closeSheet;
 document.querySelectorAll('[data-roll]').forEach(b=>b.onclick=()=>{S.roll=+b.dataset.roll;ui()});
-$('#newRoll').onclick=()=>{S.shot=0;ui();closeSheet();sound()};
+$('#newRoll').onclick=()=>{if(S.dev===1)finishRoll();S.rollId=Date.now();S.shot=0;ui();closeSheet();sound()};
+document.querySelectorAll('[data-dev]').forEach(b=>b.onclick=()=>{S.dev=+b.dataset.dev;ui()});
+document.querySelectorAll('[data-frm]').forEach(b=>b.onclick=()=>{S.frame=+b.dataset.frm;ui()});
+$('#autoBtn').onclick=()=>{S.auto=!S.auto;ui()};
+$('#saveAll').onclick=()=>{const L=vis().filter(s=>!s.saved);if(L.length)saveList(L);$('#saveAll').textContent=L.length?`Salvo ${L.length} foto…`:'Già tutte salvate';setTimeout(()=>$('#saveAll').textContent='Salva quelle mancanti',2500)};
 
 /* ---------- avvio ---------- */
 if(!gl)$('#hint').textContent='WebGL non disponibile su questo browser.';
